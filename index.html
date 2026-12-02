@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1">
+
+<title>Employee QR Scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 15px;
+  font-family: Arial, sans-serif;
+  background: #eef2f7;
+  color: #153b60;
+}
+
+.container {
+  max-width: 1050px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  font-size: 28px;
+  color: #123d65;
+}
+
+h2 {
+  font-size: 22px;
+  margin-top: 0;
+}
+
+.card {
+  background: white;
+  padding: 24px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.06);
+}
+
+p {
+  color: #61748d;
+  line-height: 1.6;
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.stat {
+  background: white;
+  text-align: center;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.stat-number {
+  font-size: 30px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.total {
+  color: #145b91;
+}
+
+.recorded {
+  color: #21843b;
+}
+
+.pending {
+  color: #dc8b18;
+}
+
+.buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+button {
+  border: none;
+  padding: 15px 22px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.btn-green {
+  background: #27843a;
+  color: white;
+}
+
+.btn-red {
+  background: #d84c43;
+  color: white;
+}
+
+.btn-gray {
+  background: #e8eef5;
+  color: #153b60;
+}
+
+.scanner-box {
+  margin-top: 20px;
+  border: 2px dashed #cad8e8;
+  border-radius: 12px;
+  padding: 10px;
+  background: #f8fbff;
+  min-height: 180px;
+}
+
+#reader {
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+}
+
+#reader video {
+  width: 100% !important;
+  border-radius: 10px;
+}
+
+.placeholder {
+  text-align: center;
+  padding: 55px 10px;
+  color: #657a99;
+  font-size: 18px;
+}
+
+.message {
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 15px;
+  display: none;
+  line-height: 1.5;
+}
+
+.success {
+  background: #e4f7e9;
+  color: #16702d;
+}
+
+.error {
+  background: #fde9e7;
+  color: #b42318;
+}
+
+.info {
+  background: #e7f1ff;
+  color: #145b91;
+}
+
+.employee-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+.employee-table td {
+  padding: 13px;
+  border-bottom: 1px solid #e4eaf2;
+  overflow-wrap: anywhere;
+}
+
+.employee-table td:first-child {
+  width: 38%;
+  font-weight: bold;
+  background: #f7f9fc;
+}
+
+.status {
+  display: inline-block;
+  padding: 8px 15px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+
+.status-pending {
+  background: #fff1d5;
+  color: #996000;
+}
+
+.status-recorded {
+  background: #e2f6e8;
+  color: #187432;
+}
+
+.record-section {
+  text-align: center;
+  margin-top: 25px;
+}
+
+.record-btn {
+  background: #25863b;
+  color: white;
+  width: 100%;
+  max-width: 350px;
+  font-size: 18px;
+}
+
+#employeeSection {
+  display: none;
+}
+
+@media(max-width:600px) {
+
+  body {
+    padding: 10px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+
+  h2 {
+    font-size: 19px;
+  }
+
+  .buttons {
+    flex-direction: column;
+  }
+
+  .buttons button {
+    width: 100%;
+  }
+
+  .dashboard {
+    gap: 8px;
+  }
+
+  .stat {
+    padding: 12px 5px;
+  }
+
+  .stat-number {
+    font-size: 24px;
+  }
+
+  .stat-label {
+    font-size: 12px;
+  }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📱 Employee QR Code Scanner</h1>
+
+
+<!-- DASHBOARD -->
+
+<div class="dashboard">
+
+  <div class="stat">
+
+    <div
+      class="stat-number total"
+      id="totalCount">0</div>
+
+    <div class="stat-label">
+      Total Employees
+    </div>
+
+  </div>
+
+  <div class="stat">
+
+    <div
+      class="stat-number recorded"
+      id="recordedCount">0</div>
+
+    <div class="stat-label">
+      Recorded
+    </div>
+
+  </div>
+
+  <div class="stat">
+
+    <div
+      class="stat-number pending"
+      id="pendingCount">0</div>
+
+    <div class="stat-label">
+      Pending
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- QR SCANNER -->
+
+<div class="card">
+
+<h2>1. Scan Employee QR Code</h2>
+
+<p>
+Open the QR scanner on your Android phone.
+Position the employee QR code inside the camera frame.
+Employee information will be retrieved automatically.
+</p>
+
+<div class="buttons">
+
+  <button
+    id="startBtn"
+    class="btn-green"
+    onclick="startScanner()">
+
+    📱 Open QR Scanner
+
+  </button>
+
+  <button
+    id="imageBtn"
+    class="btn-gray"
+    onclick="chooseImage()">
+
+    🖼 Choose QR Image
+
+  </button>
+
+  <button
+    id="stopBtn"
+    class="btn-red"
+    onclick="stopScanner()"
+    disabled>
+
+    🛑 Stop Scanner
+
+  </button>
+
+</div>
+
+<input
+  type="file"
+  id="qrImage"
+  accept="image/*"
+  style="display:none"
+  onchange="scanImage(event)">
+
+<div class="scanner-box">
+
+  <div id="reader"></div>
+
+  <div
+    class="placeholder"
+    id="placeholder">
+
+    📷 QR scanner preview appears here
+
+  </div>
+
+</div>
+
+<div
+  id="scanMessage"
+  class="message"></div>
+
+</div>
+
+
+<!-- EMPLOYEE DETAILS -->
+
+<div
+  class="card"
+  id="employeeSection">
+
+<h2>2. Employee Information</h2>
+
+<table class="employee-table">
+
+<tr>
+<td>Employee ID</td>
+<td id="empId"></td>
+</tr>
+
+<tr>
+<td>Employee Name</td>
+<td id="empName"></td>
+</tr>
+
+<tr>
+<td>Department</td>
+<td id="empDepartment"></td>
+</tr>
+
+<tr>
+<td>Designation</td>
+<td id="empDesignation"></td>
+</tr>
+
+<tr>
+<td>Email</td>
+<td id="empEmail"></td>
+</tr>
+
+<tr>
+<td>Status</td>
+<td><span id="empStatus"></span></td>
+</tr>
+
+</table>
+
+<div class="record-section">
+
+<button
+  id="recordBtn"
+  class="record-btn"
+  onclick="recordAttendance()"
+  disabled>
+
+  ✅ Record Employee
+
+</button>
+
+</div>
+
+<div
+  id="recordMessage"
+  class="message"></div>
+
+</div>
+
+</div>
+
+
+<script>
+
+/************************************************************
+ GLOBAL VARIABLES
+************************************************************/
+
+const API_URL = "/.netlify/functions/api";
+
+let qrScanner = null;
+
+let scannerRunning = false;
+
+let scannerStarting = false;
+
+let scannerBusy = false;
+
+let currentEmployee = null;
+
+let recording = false;
+
+let scanGeneration = 0;
+
+
+/************************************************************
+ ELEMENT HELPER
+************************************************************/
+
+function el(id) {
+  return document.getElementById(id);
+}
+
+
+/************************************************************
+ SHOW MESSAGE
+************************************************************/
+
+function showMessage(id, text, type) {
+
+  const box = el(id);
+
+  box.textContent = text;
+
+  box.className = "message " + type;
+
+  box.style.display = "block";
+
+}
+
+
+/************************************************************
+ CLEAR MESSAGE
+************************************************************/
+
+function clearMessage(id) {
+
+  const box = el(id);
+
+  box.textContent = "";
+
+  box.style.display = "none";
+
+}
+
+
+/************************************************************
+ CALL BACKEND API
+************************************************************/
+
+async function callAPI(action, data = {}) {
+
+  const response = await fetch(API_URL, {
+
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json"
+    },
+
+    body: JSON.stringify({
+      action: action,
+      ...data
+    })
+
+  });
+
+  let result;
+
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error(
+      "Invalid server response."
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      result.message ||
+      "Server request failed."
+    );
+  }
+
+  return result;
+
+}
+
+
+/************************************************************
+ RESET EMPLOYEE
+************************************************************/
+
+function resetEmployee() {
+
+  currentEmployee = null;
+
+  el("employeeSection").style.display = "none";
+
+  el("recordBtn").disabled = true;
+
+  clearMessage("recordMessage");
+
+}
+
+
+/************************************************************
+ UPDATE BUTTONS
+************************************************************/
+
+function updateButtons() {
+
+  el("startBtn").disabled =
+    scannerRunning ||
+    scannerStarting ||
+    scannerBusy ||
+    recording;
+
+  el("stopBtn").disabled =
+    !scannerRunning;
+
+  el("imageBtn").disabled =
+    scannerStarting ||
+    scannerBusy ||
+    recording;
+
+}
+
+
+/************************************************************
+ START ANDROID QR SCANNER
+************************************************************/
+
+async function startScanner() {
+
+  if (
+    scannerRunning ||
+    scannerStarting ||
+    scannerBusy ||
+    recording
+  ) {
+    return;
+  }
+
+  if (typeof Html5Qrcode === "undefined") {
+
+    showMessage(
+      "scanMessage",
+      "QR scanner library could not load.",
+      "error"
+    );
+
+    return;
+  }
+
+  scanGeneration++;
+
+  scannerStarting = true;
+
+  resetEmployee();
+
+  clearMessage("scanMessage");
+
+  el("placeholder").style.display = "none";
+
+  updateButtons();
+
+  try {
+
+    qrScanner = new Html5Qrcode(
+      "reader",
+      {
+        verbose: false
+      }
+    );
+
+    const config = {
+
+      fps: 10,
+
+      qrbox: function(width, height) {
+
+        const size = Math.floor(
+          Math.min(width, height) * 0.75
+        );
+
+        return {
+
+          width: Math.max(100, size),
+
+          height: Math.max(100, size)
+
+        };
+
+      },
+
+      aspectRatio: 1.333333
+
+    };
+
+    await qrScanner.start(
+
+      {
+        facingMode: "environment"
+      },
+
+      config,
+
+      function(decodedText) {
+
+        onQRCodeDetected(decodedText);
+
+      },
+
+      function(errorMessage) {
+        // No QR detected in this frame.
+      }
+
+    );
+
+    scannerRunning = true;
+
+    showMessage(
+      "scanMessage",
+      "Scanner started. Point the camera at the employee QR code.",
+      "info"
+    );
+
+  } catch (error) {
+
+    console.error(error);
+
+    showMessage(
+      "scanMessage",
+      "Unable to open QR scanner. Check Android Chrome camera permission. " +
+      String(error.message || error),
+      "error"
+    );
+
+    try {
+      if (qrScanner) {
+        qrScanner.clear();
+      }
+    } catch (e) {}
+
+    qrScanner = null;
+
+    el("reader").innerHTML = "";
+
+    el("placeholder").style.display = "block";
+
+  } finally {
+
+    scannerStarting = false;
+
+    updateButtons();
+
+  }
+
+}
+
+
+/************************************************************
+ STOP SCANNER
+************************************************************/
+
+async function stopScanner() {
+
+  if (!qrScanner) {
+
+    scannerRunning = false;
+
+    updateButtons();
+
+    return;
+  }
+
+  const scanner = qrScanner;
+
+  qrScanner = null;
+
+  try {
+
+    if (scannerRunning) {
+      await scanner.stop();
+    }
+
+    scanner.clear();
+
+  } catch (error) {
+
+    console.warn(
+      "Scanner cleanup:",
+      error
+    );
+
+  } finally {
+
+    scannerRunning = false;
+
+    el("reader").innerHTML = "";
+
+    el("placeholder").style.display = "block";
+
+    updateButtons();
+
+  }
+
+}
+
+
+/************************************************************
+ QR CODE DETECTED
+************************************************************/
+
+async function onQRCodeDetected(decodedText) {
+
+  if (scannerBusy || recording) {
+    return;
+  }
+
+  scannerBusy = true;
+
+  updateButtons();
+
+  await stopScanner();
+
+  showMessage(
+    "scanMessage",
+    "QR detected. Retrieving employee information...",
+    "info"
+  );
+
+  await lookupEmployee(decodedText);
+
+}
+
+
+/************************************************************
+ LOOKUP EMPLOYEE
+************************************************************/
+
+async function lookupEmployee(qrText) {
+
+  const generation = scanGeneration;
+
+  resetEmployee();
+
+  try {
+
+    const result = await callAPI(
+      "lookup",
+      {
+        qrText: qrText
+      }
+    );
+
+    if (generation !== scanGeneration) {
+      return;
+    }
+
+    if (!result.success) {
+
+      showMessage(
+        "scanMessage",
+        result.message,
+        "error"
+      );
+
+      return;
+    }
+
+    currentEmployee = result.employee;
+
+    displayEmployee(
+      result.employee,
+      result.recorded
+    );
+
+    if (result.recorded) {
+
+      showMessage(
+        "scanMessage",
+        "This employee has already been recorded.",
+        "error"
+      );
+
+    } else {
+
+      showMessage(
+        "scanMessage",
+        "Employee verified successfully. Click Record Employee.",
+        "success"
+      );
+
+    }
+
+  } catch (error) {
+
+    showMessage(
+      "scanMessage",
+      error.message ||
+      "Employee lookup failed.",
+      "error"
+    );
+
+  } finally {
+
+    scannerBusy = false;
+
+    updateButtons();
+
+  }
+
+}
+
+
+/************************************************************
+ DISPLAY EMPLOYEE
+************************************************************/
+
+function displayEmployee(employee, recorded) {
+
+  el("employeeSection").style.display = "block";
+
+  el("empId").textContent =
+    employee.employeeId || "";
+
+  el("empName").textContent =
+    employee.employeeName || "";
+
+  el("empDepartment").textContent =
+    employee.department || "";
+
+  el("empDesignation").textContent =
+    employee.designation || "";
+
+  el("empEmail").textContent =
+    employee.email || "";
+
+  const status = el("empStatus");
+
+  status.textContent =
+    recorded ? "Recorded" : "Pending";
+
+  status.className =
+    recorded
+      ? "status status-recorded"
+      : "status status-pending";
+
+  el("recordBtn").disabled = recorded;
+
+  el("employeeSection").scrollIntoView({
+
+    behavior: "smooth",
+
+    block: "start"
+
+  });
+
+}
+
+
+/************************************************************
+ RECORD EMPLOYEE
+************************************************************/
+
+async function recordAttendance() {
+
+  if (!currentEmployee || recording) {
+    return;
+  }
+
+  const employeeId = currentEmployee.employeeId;
+
+  recording = true;
+
+  el("recordBtn").disabled = true;
+
+  updateButtons();
+
+  showMessage(
+    "recordMessage",
+    "Recording employee attendance...",
+    "info"
+  );
+
+  try {
+
+    const result = await callAPI(
+      "record",
+      {
+        employeeId: employeeId
+      }
+    );
+
+    if (!result.success) {
+
+      showMessage(
+        "recordMessage",
+        result.message,
+        "error"
+      );
+
+      if (result.duplicate) {
+
+        el("empStatus").textContent =
+          "Recorded";
+
+        el("empStatus").className =
+          "status status-recorded";
+
+      } else {
+
+        el("recordBtn").disabled = false;
+
+      }
+
+      return;
+    }
+
+    el("empStatus").textContent =
+      "Recorded";
+
+    el("empStatus").className =
+      "status status-recorded";
+
+    showMessage(
+      "recordMessage",
+      "✅ Attendance recorded successfully on " +
+      result.date +
+      " at " +
+      result.time,
+      "success"
+    );
+
+    el("recordBtn").disabled = true;
+
+    loadDashboard();
+
+  } catch (error) {
+
+    showMessage(
+      "recordMessage",
+      error.message ||
+      "Attendance recording failed.",
+      "error"
+    );
+
+    el("recordBtn").disabled = false;
+
+  } finally {
+
+    recording = false;
+
+    updateButtons();
+
+  }
+
+}
+
+
+/************************************************************
+ CHOOSE QR IMAGE
+************************************************************/
+
+function chooseImage() {
+
+  el("qrImage").value = "";
+
+  el("qrImage").click();
+
+}
+
+
+/************************************************************
+ SCAN SAVED QR IMAGE
+************************************************************/
+
+async function scanImage(event) {
+
+  const file = event.target.files[0];
+
+  if (
+    !file ||
+    scannerBusy ||
+    scannerStarting ||
+    recording
+  ) {
+    return;
+  }
+
+  if (typeof Html5Qrcode === "undefined") {
+
+    showMessage(
+      "scanMessage",
+      "QR scanner library unavailable.",
+      "error"
+    );
+
+    return;
+  }
+
+  scannerBusy = true;
+
+  updateButtons();
+
+  resetEmployee();
+
+  await stopScanner();
+
+  el("placeholder").style.display = "none";
+
+  let imageScanner = null;
+
+  try {
+
+    imageScanner = new Html5Qrcode(
+      "reader",
+      {
+        verbose: false
+      }
+    );
+
+    showMessage(
+      "scanMessage",
+      "Reading QR image...",
+      "info"
+    );
+
+    const decodedText =
+      await imageScanner.scanFile(
+        file,
+        true
+      );
+
+    imageScanner.clear();
+
+    el("reader").innerHTML = "";
+
+    el("placeholder").style.display = "block";
+
+    scannerBusy = false;
+
+    await onQRCodeDetected(decodedText);
+
+  } catch (error) {
+
+    console.error(error);
+
+    try {
+      if (imageScanner) {
+        imageScanner.clear();
+      }
+    } catch (e) {}
+
+    el("reader").innerHTML = "";
+
+    el("placeholder").style.display = "block";
+
+    showMessage(
+      "scanMessage",
+      "Unable to read QR code. Select a clear QR image.",
+      "error"
+    );
+
+  } finally {
+
+    scannerBusy = false;
+
+    updateButtons();
+
+  }
+
+}
+
+
+/************************************************************
+ LOAD DASHBOARD
+************************************************************/
+
+async function loadDashboard() {
+
+  try {
+
+    const data = await callAPI(
+      "dashboard"
+    );
+
+    if (!data.success) {
+
+      console.error(data.message);
+
+      return;
+    }
+
+    el("totalCount").textContent =
+      data.total;
+
+    el("recordedCount").textContent =
+      data.recorded;
+
+    el("pendingCount").textContent =
+      data.pending;
+
+  } catch (error) {
+
+    console.error(
+      "Dashboard error:",
+      error
+    );
+
+    showMessage(
+      "scanMessage",
+      "Unable to load dashboard: " +
+      error.message,
+      "error"
+    );
+
+  }
+
+}
+
+
+/************************************************************
+ INITIALIZE
+************************************************************/
+
+window.addEventListener(
+  "load",
+  function() {
+
+    resetEmployee();
+
+    updateButtons();
+
+    loadDashboard();
+
+  }
+);
+
+</script>
+
+</body>
+</html>
